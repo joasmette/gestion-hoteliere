@@ -1,5 +1,9 @@
 # Gestion hôtelière : PostgreSQL, assistant RAG et serveur MCP
 
+**Présentation du projet :** [joasmette.github.io/gestion-hoteliere.html](https://joasmette.github.io/gestion-hoteliere.html) · **Auteur :** [Joas METTE](https://joasmette.github.io)
+
+`55 tests automatisés` · `10 réservations simultanées : 1 acceptée, 9 refusées` · `20 reçus simultanés sans trou` · `100 % local`
+
 Le cœur d'un logiciel de gestion d'hôtel, conçu pour un établissement où plusieurs postes travaillent en même temps, où chaque franc doit être tracé et où Internet n'est pas garanti :
 
 - **réservations et caisse**, avec des règles garanties par **PostgreSQL** lui-même (zéro double réservation, reçus numérotés sans trou, paiements immuables, audit) ;
@@ -16,7 +20,7 @@ Tout fonctionne sur un serveur local, sans service en ligne.
 
 | Règle | Comment | Vérifié par |
 |---|---|---|
-| Une chambre n'est jamais réservée deux fois sur les mêmes nuits | Contrainte d'exclusion GiST sur une période `daterange` | 10 réservations simultanées : 1 acceptée, 9 refusées |
+| Une chambre n'est jamais réservée deux fois sur les mêmes nuits | Contrainte d'exclusion GiST sur une période `daterange`, chambre verrouillée pendant la réservation | 10 réservations simultanées : 1 acceptée, 9 refusées |
 | Chaque paiement a un reçu numéroté, sans trou ni doublon | Compteur annuel verrouillé dans la transaction | 20 paiements simultanés : 20 numéros consécutifs |
 | La monnaie rendue est toujours juste | Colonne calculée par la base ; monnaie interdite hors espèces | Tests d'intégration |
 | Un encaissement ne se modifie ni ne s'efface | Déclencheurs ; correction par une annulation séparée | Tests d'intégration |
@@ -162,6 +166,10 @@ python -m pytest -q
   set HOTEL_TEST_ADMIN_URL=postgresql://postgres:VOTRE_MOT_DE_PASSE@localhost:5432/postgres
   python -m pytest -q
   ```
+
+Résultat attendu avec PostgreSQL : `55 passed`.
+
+**Accès simultanés.** Des insertions concurrentes vérifiées par une contrainte d'exclusion peuvent s'attendre mutuellement : PostgreSQL détecte alors un interblocage (*deadlock*) au lieu du refus attendu. Le service verrouille donc la ligne de la chambre (`SELECT … FOR UPDATE`) avant d'insérer : les postes passent l'un après l'autre et reçoivent un refus clair. La contrainte reste la garantie finale.
 
 ## Limites de cette version
 

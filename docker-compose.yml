@@ -1,0 +1,13 @@
+# Optionnel (Linux / macOS / Docker Desktop) : un PostgreSQL 16 prêt à l'emploi
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: hotel
+    ports:
+      - "5432:5432"
+    volumes:
+      - donnees:/var/lib/postgresql/data
+volumes:
+  donnees:
